@@ -1,0 +1,20 @@
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: keda-worker-scaler
+  namespace: default
+spec:
+  scaleTargetRef:
+    name: keda-worker
+  minReplicaCount: 0
+  maxReplicaCount: 5
+  triggers:
+    - type: aws-sqs-queue
+      metadata:
+        queueURL: "http://localstack:4566/000000000000/file-events-queue"
+        queueLength: "1"
+        awsRegion: "us-east-1"
+        awsAccessKeyID: "test"
+        awsSecretAccessKey: "test"
+        awsEndpoint: "http://localstack:4566"
+

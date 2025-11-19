@@ -1,0 +1,36 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: keda-worker
+  namespace: default
+spec:
+  replicas: 0
+  selector:
+    matchLabels:
+      app: keda-worker
+  template:
+    metadata:
+      labels:
+        app: keda-worker
+    spec:
+      containers:
+      - name: keda-worker
+        image: keda-worker:latest
+        ports:
+        - containerPort: 3002
+        env:
+        - name: AWS_ENDPOINT
+          value: "http://localstack:4566"
+        - name: AWS_ACCESS_KEY_ID
+          value: "test"
+        - name: AWS_SECRET_ACCESS_KEY
+          value: "test"
+        - name: AWS_REGION
+          value: "us-east-1"
+        - name: FILE_EVENTS_QUEUE_URL
+          value: "http://localstack:4566/000000000000/file-events-queue"
+        - name: WORKER_EVENTS_TOPIC_ARN
+          value: "arn:aws:sns:us-east-1:000000000000:worker-events-topic"
+        - name: WORKER_EVENTS_QUEUE_URL
+          value: "http://localstack:4566/000000000000/worker-events-queue"
+

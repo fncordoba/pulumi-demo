@@ -1,0 +1,4 @@
+name: event-driven-demo
+runtime: nodejs
+description: Infraestructura LocalStack para demo event-driven
+

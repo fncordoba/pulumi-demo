@@ -1,0 +1,81 @@
+version: '3.8'
+
+services:
+  localstack:
+    image: localstack/localstack:latest
+    ports:
+      - "4566:4566"
+      - "4510-4559:4510-4559"
+    environment:
+      - SERVICES=s3,sns,sqs
+      - DEBUG=0
+      - DATA_DIR=/tmp/localstack/data
+      - PERSISTENCE=0
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:4566/_localstack/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  ingestor-service:
+    build:
+      context: ./services/ingestor-service
+      dockerfile: Dockerfile
+    ports:
+      - "3001:3001"
+    environment:
+      - AWS_ENDPOINT=http://localstack:4566
+      - AWS_ACCESS_KEY_ID=test
+      - AWS_SECRET_ACCESS_KEY=test
+      - AWS_REGION=us-east-1
+      - BUCKET_NAME=demo-bucket
+      - FILE_EVENTS_TOPIC_ARN=arn:aws:sns:us-east-1:000000000000:file-events-topic
+      - FILE_EVENTS_QUEUE_URL=http://localstack:4566/000000000000/file-events-queue
+      - DATABASE_URL=file:/data/shared.db
+    volumes:
+      - ./shared-db:/data
+    depends_on:
+      localstack:
+        condition: service_healthy
+    command: sh -c "npm run start:prod"
+
+  keda-worker:
+    build:
+      context: ./services/keda-worker
+      dockerfile: Dockerfile
+    ports:
+      - "3002:3002"
+    environment:
+      - AWS_ENDPOINT=http://localstack:4566
+      - AWS_ACCESS_KEY_ID=test
+      - AWS_SECRET_ACCESS_KEY=test
+      - AWS_REGION=us-east-1
+      - FILE_EVENTS_QUEUE_URL=http://localstack:4566/000000000000/file-events-queue
+      - WORKER_EVENTS_TOPIC_ARN=arn:aws:sns:us-east-1:000000000000:worker-events-topic
+      - WORKER_EVENTS_QUEUE_URL=http://localstack:4566/000000000000/worker-events-queue
+      - DATABASE_URL=file:/data/shared.db
+    volumes:
+      - ./shared-db:/data
+    depends_on:
+      - localstack
+      - ingestor-service
+    command: sh -c "npm run start:prod"
+
+  notifier-service:
+    build:
+      context: ./services/notifier-service
+      dockerfile: Dockerfile
+    ports:
+      - "3003:3003"
+    environment:
+      - AWS_ENDPOINT=http://localstack:4566
+      - AWS_ACCESS_KEY_ID=test
+      - AWS_SECRET_ACCESS_KEY=test
+      - AWS_REGION=us-east-1
+      - WORKER_EVENTS_QUEUE_URL=http://localstack:4566/000000000000/worker-events-queue
+    depends_on:
+      - localstack
+      - keda-worker
+    command: npm run start:prod
+

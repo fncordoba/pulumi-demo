@@ -1,0 +1,12 @@
+node_modules/
+dist/
+*.db
+*.db-journal
+shared-db/
+.DS_Store
+*.log
+localstack-data/
+.pulumi/
+bin/
+*.tsbuildinfo
+
